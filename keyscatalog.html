@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Katalog Aksesoris Kebutuhan</title>
+<style>
+  :root{
+    --lilac:#C8A2C8;
+    --lilac-deep:#A77AA7;
+    --bg:#f8f5fb;
+    --muted:#7a6f86;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:#222}
+  header{background:linear-gradient(90deg,var(--lilac),var(--lilac-deep));color:var(--card);padding:18px;text-align:center;font-weight:700;font-size:20px}
+  .wrap{max-width:980px;margin:14px auto;padding:0 14px}
+  .search{display:flex;justify-content:center;margin:10px 0}
+  .search input{width:100%;max-width:760px;padding:10px 14px;border-radius:28px;border:1px solid #e6e0ee;background:var(--card);text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px; margin-bottom:120px}
+  .card{background:var(--card);border-radius:12px;padding:10px;text-align:center;box-shadow:0 6px 18px rgba(28,18,46,0.06)}
+  .card img{width:100%;height:110px;object-fit:cover;border-radius:8px}
+  .name{font-weight:700;color:var(--lilac-deep);margin:8px 0 4px;font-size:14px}
+  .price{color:var(--lilac-deep);font-weight:800;margin-bottom:8px}
+  .btn{display:inline-block;padding:8px 16px;border-radius:20px;border:0;background:var(--lilac-deep);color:white;cursor:pointer;font-weight:600}
+  .btn.ghost{background:transparent;color:var(--lilac-deep);border:1px solid rgba(167,122,167,0.12)}
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;height:64px;box-shadow:0 -6px 18px rgba(0,0,0,0.03)}
+  .nav-item{font-size:13px;color:var(--lilac-deep);text-align:center;cursor:pointer}
+  .nav-item i{display:block;font-size:20px;margin-bottom:2px}
+  .panel{display:none;padding:14px;margin-bottom:120px}
+  .panel h2{margin:6px 0 12px;color:var(--lilac-deep);text-align:center}
+  .cart-list{background:var(--card);border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(28,18,46,0.04)}
+  .cart-row{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #f0eef6}
+  .small{font-size:13px;color:var(--muted)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+  .checkout-area{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:10px}
+  .history-item{background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px;box-shadow:0 6px 12px rgba(0,0,0,0.03)}
+  .history-meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;place-items:center;padding:18px}
+  .modal.open{display:grid}
+  .modal-card{background:var(--card);padding:16px;border-radius:12px;width:100%;max-width:520px;box-shadow:0 12px 40px rgba(0,0,0,0.12)}
+  input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>Katalog Aksesoris Kebutuhan</header>
+
+<div class="wrap">
+  <div class="search"><input id="q" placeholder="Cari aksesoris..." /></div>
+
+  <div id="catalog" class="grid"></div>
+
+  <div id="cartPanel" class="panel">
+    <h2>Keranjang Belanja</h2>
+    <div id="cartList" class="cart-list"></div>
+    <div style="margin-top:10px;text-align:center" class="small">Subtotal: <span id="subtotal">Rp 0</span></div>
+    <div class="checkout-area">
+      <div class="actions">
+        <button class="btn" id="btnCheckout">Checkout</button>
+        <button class="btn ghost" id="btnCancel">Batal</button>
+        <button class="btn ghost" id="btnReset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="historyPanel" class="panel">
+    <h2>Riwayat Pesanan</h2>
+    <div id="historyList"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+      <button class="btn" id="printSelectedBtn">Print Selected</button>
+      <button class="btn ghost" id="selectAllBtn">Select All</button>
+      <button class="btn ghost" id="clearHistoryBtn">Clear History</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal"><div class="modal-card" id="modalCard"></div></div>
+
+<div class="bottom-nav">
+  <div class="nav-item" id="navHome"><i>🏠</i>Home</div>
+  <div class="nav-item" id="navCart"><i>🛒</i>Keranjang</div>
+  <div class="nav-item" id="navHistory"><i>🧾</i>History</div>
+  <div class="nav-item" id="navPrint"><i>🖨️</i>Print</div>
+</div>
+
+<script>
+const PRODUCTS = [
+    {id:'p1',name:'Jam Tangan Elegan',price:199000},
+  {id:'p2',name:'Gelang Manik Ungu',price:99000},
+  {id:'p3',name:'Cincin Perak Minimalis',price:159000},
+  {id:'p4',name:'Kacamata Fashion',price:129000},
+  {id:'p5',name:'Anting Berlian Imitasi',price:139000},
+  {id:'p6',name:'Kalung Hati Mutiara',price:189000},
+  {id:'p7',name:'Dompet Kulit Lilac',price:99000},
+  {id:'p8',name:'Gelang Tali Couple',price:119000},
+  {id:'p9',name:'Kalung Vintage Retro',price:149000}
+];
+const STORAGE_CART='aksesoris_cart';
+const STORAGE_HISTORY='aksesoris_history';
+let cart=JSON.parse(localStorage.getItem(STORAGE_CART))||[];
+let historyOrders=JSON.parse(localStorage.getItem(STORAGE_HISTORY))||[];
+function formatRp(n){return 'Rp '+Number(n).toLocaleString('id-ID');}
+const catalogEl=document.getElementById('catalog');
+function renderCatalog(q=''){
+  catalogEl.innerHTML='';
+  PRODUCTS.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()))
+  .forEach(p=>{
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML=`<img src="${p.img}" alt="${p.name}">
+    <div class='name'>${p.name}</div>
+    <div class='price'>${formatRp(p.price)}</div>
+    <button class='btn' onclick="addToCart('${p.id}')">Tambah</button>`;
+    catalogEl.appendChild(d);
+  });
+}
+function saveCart(){localStorage.setItem(STORAGE_CART,JSON.stringify(cart));}
+function renderCart(){
+  const cartList=document.getElementById('cartList');cartList.innerHTML='';
+  let total=0;
+  if(cart.length===0){cartList.innerHTML='<div class="small" style="text-align:center">Keranjang kosong</div>';document.getElementById('subtotal').textContent=formatRp(0);return;}
+  cart.forEach(it=>{
+    total+=it.price*it.qty;
+    const row=document.createElement('div');row.className='cart-row';
+    row.innerHTML=`<div><b>${it.name}</b><div class="small">${formatRp(it.price)}</div></div>
+    <div style='text-align:right'>
+    <div class="small">Qty: <button onclick="changeQty('${it.id}',-1)">-</button> ${it.qty} <button onclick="changeQty('${it.id}',1)">+</button></div>
+    <b>${formatRp(it.price*it.qty)}</b>
+    <div><button class="btn ghost" onclick="removeItem('${it.id}')">Hapus</button></div></div>`;
+    cartList.appendChild(row);
+  });
+  document.getElementById('subtotal').textContent=formatRp(total);
+  saveCart();
+}
+function addToCart(id){const p=PRODUCTS.find(x=>x.id===id);if(!p)return;let f=cart.find(x=>x.id===id);if(f)f.qty++;else cart.push({...p,qty:1});renderCart();}
+function changeQty(id,delta){const it=cart.find(x=>x.id===id);if(!it)return;it.qty+=delta;if(it.qty<=0)cart=cart.filter(x=>x.id!==id);renderCart();}
+function removeItem(id){cart=cart.filter(x=>x.id!==id);renderCart();}
+document.getElementById('btnCheckout').onclick=()=>{
+  if(cart.length===0)return alert('Keranjang kosong!');
+  const total=cart.reduce((a,b)=>a+b.price*b.qty,0);
+  const modal=document.getElementById('modal'),m=document.getElementById('modalCard');
+  m.innerHTML=`<h3>Checkout</h3><div>Total: <b>${formatRp(total)}</b></div>
+  <input id='nama' placeholder='Nama penerima'><textarea id='alamat' rows=3 placeholder='Alamat'></textarea>
+  <div style='text-align:right;margin-top:10px'><button class='btn ghost' id='closeM'>Batal</button> <button class='btn' id='okM'>Konfirmasi</button></div>`;
+  modal.classList.add('open');
+  document.getElementById('closeM').onclick=()=>modal.classList.remove('open');
+  document.getElementById('okM').onclick=()=>{
+    const order={id:'O'+Date.now(),date:new Date().toLocaleString(),receiver:document.getElementById('nama').value||'Tanpa nama',address:document.getElementById('alamat').value||'-',items:cart,total};
+    historyOrders.push(order);
+    localStorage.setItem(STORAGE_HISTORY,JSON.stringify(historyOrders));
+    cart=[];saveCart();renderCart();modal.classList.remove('open');alert('Pesanan disimpan ke Riwayat!');
+  }
+}
+document.getElementById('btnCancel').onclick=()=>{cart=[];saveCart();renderCart();}
+document.getElementById('btnReset').onclick=()=>{if(confirm('Hapus semua item?')){cart=[];localStorage.removeItem(STORAGE_CART);renderCart();}}
+const hList=document.getElementById('historyList');
+function renderHistory(){
+  hList.innerHTML='';
+  if(historyOrders.length===0)return hList.innerHTML='<div class="small" style="text-align:center">Belum ada riwayat</div>';
+  historyOrders.slice().reverse().forEach(o=>{
+    const div=document.createElement('div');div.className='history-item';
+    div.innerHTML=`<div style='display:flex;justify-content:space-between;align-items:center'>
+      <div><b>${o.id}</b><div class='history-meta'>${o.date} • ${o.receiver}</div></div>
+      <input type='checkbox' class='selHist' data-id='${o.id}'>
+    </div>
+    <div>${o.items.map(i=>`${i.name} x${i.qty} — ${formatRp(i.price*i.qty)}`).join('<br>')}</div>
+    <div style='margin-top:6px;font-weight:700'>Total: ${formatRp(o.total)}</div>`;
+    hList.appendChild(div);
+  });
+}
+document.getElementById('printSelectedBtn').onclick=()=>{
+  const ids=[...document.querySelectorAll('.selHist:checked')].map(e=>e.dataset.id);
+  if(ids.length===0)return alert('Pilih riwayat untuk print.');
+  const orders=historyOrders.filter(o=>ids.includes(o.id));
+  const printWin=window.open('', '_blank');
+  printWin.document.write(buildInvoiceHTML(orders));
+  printWin.document.close();
+};
+function buildInvoiceHTML(orders){
+  let html=`<html><head><meta charset='utf-8'><title>Invoice</title><style>
+  body{font-family:Arial;padding:20px;color:#333}
+  .order{border:1px solid #ccc;border-radius:10px;padding:12px;margin-bottom:18px}
+  h3{margin:0 0 6px;color:#663c7d}
+  </style></head><body><h2>Riwayat Pesanan</h2>`;
+  orders.forEach(o=>{
+    html+=`<div class='order'><h3>${o.id}</h3><div>${o.date}</div><div>Penerima: ${o.receiver}</div><hr>
+    ${o.items.map(i=>`${i.name} x${i.qty} — ${formatRp(i.price*i.qty)}`).join('<br>')}
+    <br><b>Total: ${formatRp(o.total)}</b></div>`;
+  });
+  html+=`<script>window.onload=function(){window.print();}<\/script></body></html>`;
+  return html;
+}
+document.getElementById('selectAllBtn').onclick=()=>{
+  const all=document.querySelectorAll('.selHist');const allChecked=[...all].every(x=>x.checked);
+  all.forEach(x=>x.checked=!allChecked);
+};
+document.getElementById('clearHistoryBtn').onclick=()=>{if(confirm('Hapus semua riwayat?')){historyOrders=[];localStorage.removeItem(STORAGE_HISTORY);renderHistory();}}
+function show(panel){document.getElementById('catalog').style.display='none';document.getElementById('cartPanel').style.display='none';document.getElementById('historyPanel').style.display='none';panel.style.display='block';}
+document.getElementById('navHome').onclick=()=>{document.getElementById('catalog').style.display='grid';document.getElementById('cartPanel').style.display='none';document.getElementById('historyPanel').style.display='none';}
+document.getElementById('navCart').onclick=()=>{show(document.getElementById('cartPanel'));renderCart();}
+document.getElementById('navHistory').onclick=()=>{show(document.getElementById('historyPanel'));renderHistory();}
+document.getElementById('navPrint').onclick=()=>{show(document.getElementById('historyPanel'));renderHistory();}
+document.getElementById('q').oninput=(e)=>renderCatalog(e.target.value);
+renderCatalog();
+renderCart();
+</script>
+</body>
+</html>
